@@ -3,18 +3,7 @@
 A faithful 1-to-1 conversion of the Postify React/TypeScript UI to a native Android app
 built with **Kotlin** and **Jetpack Compose**.
 
----
 
-## Screens converted
-
-| React component     | Kotlin file                          |
-|---------------------|--------------------------------------|
-| `App.tsx`           | `NavGraph.kt` + `MainActivity.kt`   |
-| `LoginScreen.tsx`   | `LoginScreen.kt`                     |
-| `SignupScreen.tsx`  | `SignupScreen.kt`                    |
-| `HomeFeed.tsx`      | `HomeFeedScreen.kt`                  |
-| `CreatePost.tsx`    | `CreatePostScreen.kt`                |
-| `ProfileScreen.tsx` | `ProfileScreen.kt`                   |
 
 ---
 
