@@ -1,0 +1,14 @@
+[versions]
+agp             = "8.13.2"
+kotlin          = "2.1.0"
+google-services = "4.4.2"
+
+[libraries]
+# (Compose BOM and individual deps are declared directly in app/build.gradle.kts
+#  to keep things simple; only the plugin aliases live here.)
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android      = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose      = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+google-services     = { id = "com.google.gms.google-services", version.ref = "google-services" }

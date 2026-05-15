@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1014572593754",
+    "project_id": "postify-c15bd",
+    "storage_bucket": "postify-c15bd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1014572593754:android:22f5426878a5d2ac485e63",
+        "android_client_info": {
+          "package_name": "com.example.postify"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDjlD-zzCPETbW7-1L52KDXgtM80RKQxpA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
