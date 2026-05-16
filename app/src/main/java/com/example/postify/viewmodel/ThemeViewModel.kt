@@ -1,7 +1,8 @@
 package com.example.postify.viewmodel
 
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,18 +12,22 @@ enum class AppTheme {
     DARK
 }
 
-class ThemeViewModel : ViewModel() {
-    private val _currentTheme = MutableStateFlow(AppTheme.LIGHT)
+class ThemeViewModel(application: Application) : AndroidViewModel(application) {
+    private val prefs = application.getSharedPreferences("postify_prefs", Context.MODE_PRIVATE)
+    
+    // Default to LIGHT as per user request
+    private val _currentTheme = MutableStateFlow(
+        try {
+            AppTheme.valueOf(prefs.getString("app_theme", AppTheme.LIGHT.name) ?: AppTheme.LIGHT.name)
+        } catch (e: Exception) {
+            AppTheme.LIGHT
+        }
+    )
     val currentTheme: StateFlow<AppTheme> = _currentTheme.asStateFlow()
 
     fun setTheme(theme: AppTheme) {
         _currentTheme.value = theme
-        val mode = if (theme == AppTheme.DARK) {
-            AppCompatDelegate.MODE_NIGHT_YES
-        } else {
-            AppCompatDelegate.MODE_NIGHT_NO
-        }
-        AppCompatDelegate.setDefaultNightMode(mode)
+        prefs.edit().putString("app_theme", theme.name).apply()
     }
 
     fun toggleTheme() {

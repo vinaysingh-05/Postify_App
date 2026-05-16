@@ -4,7 +4,6 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -36,6 +36,7 @@ import com.example.postify.ui.components.PostifyTextField
 import com.example.postify.ui.theme.*
 import com.example.postify.viewmodel.AuthViewModel
 import com.example.postify.viewmodel.ThemeViewModel
+import com.example.postify.viewmodel.AppTheme
 import com.example.postify.viewmodel.PostViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,9 +48,9 @@ fun SettingsScreen(
     themeViewModel: ThemeViewModel
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val currentUser by authViewModel.userState.collectAsState()
     val isLoading by authViewModel.isLoading.collectAsState()
-    val error by authViewModel.error.collectAsState()
 
     var username by remember { mutableStateOf(currentUser?.username ?: "") }
     var bio by remember { mutableStateOf(currentUser?.bio ?: "") }
@@ -72,6 +73,14 @@ fun SettingsScreen(
 
     LaunchedEffect(Unit) {
         authViewModel.refreshUser()
+    }
+
+    // Update local state when user is loaded
+    LaunchedEffect(currentUser) {
+        currentUser?.let {
+            username = it.username
+            bio = it.bio
+        }
     }
 
     Scaffold(
@@ -105,7 +114,7 @@ fun SettingsScreen(
                 contentAlignment = Alignment.BottomEnd
             ) {
                 AsyncImage(
-                    model = imageUri ?: currentUser?.profileImageUrl ?: "https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?.username}",
+                    model = imageUri ?: (if (currentUser?.profileImageUrl?.isNotEmpty() == true) currentUser?.profileImageUrl else "https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?.username ?: "User"}"),
                     contentDescription = "Profile Picture",
                     modifier = Modifier.fillMaxSize().clip(CircleShape),
                     contentScale = ContentScale.Crop
@@ -164,6 +173,62 @@ fun SettingsScreen(
                     ) {
                         Text(if (currentUser?.isPremium == true) "View Plan Details" else "Upgrade to Prime", fontWeight = FontWeight.Bold)
                     }
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+            HorizontalDivider(color = Gray200.copy(alpha = 0.5f))
+
+            // ── Appearance Section ─────────────────────────────────────────
+            Text(
+                text = "Appearance",
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                color = PostifyBlue
+            )
+            val currentAppTheme by themeViewModel.currentTheme.collectAsState()
+            ListItem(
+                headlineContent = { Text("Dark Mode", fontWeight = FontWeight.Medium) },
+                leadingContent = { Icon(Icons.Default.Palette, null, tint = PostifyBlue) },
+                trailingContent = {
+                    Switch(
+                        checked = currentAppTheme == AppTheme.DARK,
+                        onCheckedChange = { themeViewModel.toggleTheme() }
+                    )
+                },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+            )
+            HorizontalDivider(color = Gray200.copy(alpha = 0.5f))
+
+            // ── Official Website Card ──────────────────────────────────────
+            Spacer(Modifier.height(16.dp))
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { uriHandler.openUri("https://vinaysingh-05.github.io/Postify-App-Website/") }
+                    .border(1.dp, PostifyBlue.copy(alpha = 0.5f), RoundedCornerShape(16.dp)),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        modifier = Modifier.size(40.dp),
+                        shape = CircleShape,
+                        color = PostifyBlue.copy(alpha = 0.1f)
+                    ) {
+                        Icon(Icons.Default.Language, null, modifier = Modifier.padding(8.dp), tint = PostifyBlue)
+                    }
+                    Spacer(Modifier.width(16.dp))
+                    Column {
+                        Text("Official Website", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text("Explore the full Postify experience", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Gray400)
                 }
             }
 
@@ -300,50 +365,145 @@ private fun PricingDialog(isPremium: Boolean, onDismiss: () -> Unit, onUpgrade: 
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {},
-        title = { Text("Postify Plans", fontWeight = FontWeight.Bold) },
+        title = { 
+            Text(
+                "Choose Your Peaceful Experience", 
+                fontWeight = FontWeight.Black, 
+                fontSize = 20.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            ) 
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                PlanCard("Free Plan", "₹0", listOf("2 posts/day", "Basic profile"), !isPremium)
-                PlanCard("Postify Prime", "₹999/mo", listOf("Unlimited posts", "Prime Badge", "No Ads", "HD Uploads"), isPremium)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            ) {
+                // FREE PLAN
+                PlanCard(
+                    title = "FREE PLAN",
+                    price = "$0",
+                    features = listOf("Upload only 2 posts/images", "Basic profile", "Limited access"),
+                    isActive = !isPremium,
+                    buttonText = "Start Free",
+                    onClick = onDismiss
+                )
+
+                // PREMIUM MONTHLY
+                PlanCard(
+                    title = "PREMIUM MONTHLY",
+                    price = "$0.60/month",
+                    features = listOf("Upload up to 10 posts/images", "HD uploads", "Premium themes", "Better profile customization", "Early access features"),
+                    isActive = false,
+                    badge = "Most Popular",
+                    buttonText = "Upgrade Now",
+                    onClick = onUpgrade,
+                    isGlowing = true
+                )
+
+                // LIFETIME OFFER
+                PlanCard(
+                    title = "LIFETIME OFFER",
+                    price = "$12 / 3 Years",
+                    features = listOf("Unlimited posting", "Verified badge", "AI positive captions", "Future premium access", "All themes unlocked", "Exclusive animations"),
+                    isActive = isPremium,
+                    buttonText = "Get Lifetime Access",
+                    onClick = onUpgrade,
+                    accentColor = Color(0xFF00FFFF) // Cyan glow
+                )
                 
-                Spacer(Modifier.height(8.dp))
-                
-                if (!isPremium) {
-                    Button(onClick = onUpgrade, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = PostifyBlue)) {
-                        Text("Upgrade Now (Test Mode)", fontWeight = FontWeight.Bold)
-                    }
-                } else {
-                    OutlinedButton(onClick = onDowngrade, modifier = Modifier.fillMaxWidth()) {
+                if (isPremium) {
+                    OutlinedButton(
+                        onClick = onDowngrade, 
+                        modifier = Modifier.fillMaxWidth(),
+                        border = borderStroke(1.dp, Red500)
+                    ) {
                         Text("Downgrade to Free (Debug)", color = Red500)
                     }
                 }
             }
-        }
+        },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        modifier = Modifier.padding(16.dp)
     )
 }
 
 @Composable
-private fun PlanCard(title: String, price: String, features: List<String>, isActive: Boolean) {
+private fun PlanCard(
+    title: String,
+    price: String,
+    features: List<String>,
+    isActive: Boolean,
+    buttonText: String,
+    onClick: () -> Unit,
+    badge: String? = null,
+    isGlowing: Boolean = false,
+    accentColor: Color = PostifyBlue
+) {
     Card(
-        modifier = Modifier.fillMaxWidth().border(if (isActive) 2.dp else 0.dp, if (isActive) PostifyBlue else Color.Transparent, RoundedCornerShape(12.dp)),
-        shape = RoundedCornerShape(12.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(
+                width = if (isActive || isGlowing) 2.dp else 1.dp,
+                color = if (isActive || isGlowing) accentColor else Gray200.copy(alpha = 0.3f),
+                shape = RoundedCornerShape(24.dp)
+            ),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isGlowing) MaterialTheme.colorScheme.surface.copy(alpha = 0.9f) else MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isGlowing) 8.dp else 2.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(title, fontWeight = FontWeight.Bold)
-                Text(price, fontWeight = FontWeight.Bold, color = PostifyBlue)
-            }
-            Spacer(Modifier.height(8.dp))
-            features.forEach { feature ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Check, null, modifier = Modifier.size(14.dp), tint = PostifyBlue)
-                    Spacer(Modifier.width(4.dp))
-                    Text(feature, fontSize = 12.sp)
+        Column(modifier = Modifier.padding(20.dp)) {
+            if (badge != null) {
+                Surface(
+                    color = accentColor,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.padding(bottom = 12.dp)
+                ) {
+                    Text(
+                        badge, 
+                        fontSize = 10.sp, 
+                        fontWeight = FontWeight.Bold, 
+                        color = White,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
                 }
+            }
+            
+            Text(title, fontWeight = FontWeight.Black, fontSize = 14.sp, color = accentColor)
+            Text(price, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)
+            
+            Spacer(Modifier.height(16.dp))
+            
+            features.forEach { feature ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                ) {
+                    Icon(Icons.Default.CheckCircle, null, modifier = Modifier.size(16.dp), tint = accentColor)
+                    Spacer(Modifier.width(8.dp))
+                    Text(feature, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            
+            Spacer(Modifier.height(20.dp))
+            
+            Button(
+                onClick = onClick,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = if (isActive) Gray400 else accentColor),
+                shape = RoundedCornerShape(12.dp),
+                enabled = !isActive
+            ) {
+                Text(buttonText, fontWeight = FontWeight.Bold)
             }
         }
     }
 }
+
+private fun borderStroke(width: androidx.compose.ui.unit.Dp, color: Color) = 
+    androidx.compose.foundation.BorderStroke(width, color)
 
 @Composable
 private fun LegalDialog(title: String, content: String, onDismiss: () -> Unit) {

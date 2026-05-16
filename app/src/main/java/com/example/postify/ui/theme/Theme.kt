@@ -20,8 +20,11 @@ val Gray400 = Color(0xFF9CA3AF)
 val Gray500 = Color(0xFF6B7280)
 val Gray700 = Color(0xFF374151)
 
-// Existing Blue Theme Color (Keeping exact current blue)
-val PostifyBlue = Color(0xFF3FACEB)
+// Premium Palette
+val PostifyBlue = Color(0xFF3FACEB) // Ocean blue neon
+val CyanGlow = Color(0xFF00FFFF)
+val SoftBlue = Color(0xFF60A5FA)
+val DeepBlack = Color(0xFF000000)
 
 // Legacy compatibility
 val Indigo500 = Color(0xFF6366F1)
@@ -31,17 +34,21 @@ private val LightColorScheme = lightColorScheme(
     onPrimary = White,
     background = White,
     surface = White,
-    onBackground = Black,
-    onSurface = Black
+    onBackground = Color(0xFF0F172A), 
+    onSurface = Color(0xFF0F172A),
+    secondary = SoftBlue,
+    outline = Gray200
 )
 
 private val DarkColorScheme = darkColorScheme(
     primary = PostifyBlue,
     onPrimary = White,
-    background = Black,
-    surface = Black,
+    background = DeepBlack,
+    surface = Color(0xFF000000), 
     onBackground = White,
-    onSurface = White
+    onSurface = White,
+    secondary = CyanGlow,
+    outline = Gray700
 )
 
 @Composable
@@ -54,19 +61,9 @@ fun PostifyTheme(
         AppTheme.DARK  -> DarkColorScheme
     }
 
-    val animatedColorScheme = targetColorScheme.copy(
-        primary = animateColorAsState(targetColorScheme.primary, tween(500)).value,
-        onPrimary = animateColorAsState(targetColorScheme.onPrimary, tween(500)).value,
-        background = animateColorAsState(targetColorScheme.background, tween(500)).value,
-        onBackground = animateColorAsState(targetColorScheme.onBackground, tween(500)).value,
-        surface = animateColorAsState(targetColorScheme.surface, tween(500)).value,
-        onSurface = animateColorAsState(targetColorScheme.onSurface, tween(500)).value,
-        surfaceVariant = animateColorAsState(targetColorScheme.surfaceVariant, tween(500)).value,
-        onSurfaceVariant = animateColorAsState(targetColorScheme.onSurfaceVariant, tween(500)).value,
-    )
-
+    // Using target scheme directly to avoid any potential animation issues during startup
     MaterialTheme(
-        colorScheme = animatedColorScheme,
+        colorScheme = targetColorScheme,
         typography = PostifyTypography,
         content = content,
     )
